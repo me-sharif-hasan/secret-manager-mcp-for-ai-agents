@@ -48,7 +48,7 @@
     "prepublishOnly": "npm test"
   },
   "dependencies": {
-    "@fastify/static": "^10.1.12",
+    "@fastify/static": "^11.0.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "fastify": "^5.12.8",
     "zod": "^4.6.7"
