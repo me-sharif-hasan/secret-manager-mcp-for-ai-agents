@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { file } from '../core/paths.js';
 import { initScript, cmdFiles } from './init.js';
+import { installAutoRun, removeAutoRun } from './autorun.js';
 
 const START = '# >>> secretmgr >>>';
 const END = '# <<< secretmgr <<<';
@@ -77,8 +78,9 @@ export function installShells({ shells } = {}) {
   if (process.platform === 'win32') {
     const files = cmdFiles(bin);
     for (const [name, body] of Object.entries(files)) fs.writeFileSync(file(name), body.replace(/\n/g, '\r\n'));
-    const r = spawnSync('reg', ['add', 'HKCU\\Software\\Microsoft\\Command Processor', '/v', 'AutoRun', '/t', 'REG_SZ', '/d', `"${file('autorun.cmd')}"`, '/f'], { encoding: 'utf8' });
-    report.push({ shell: 'cmd', file: r.status === 0 ? 'registry AutoRun' : `failed: ${r.stderr || r.error}` });
+    // AutoRun is shared with other tools (Clink): add to it, never replace it.
+    const r = installAutoRun(file('autorun.cmd'));
+    report.push({ shell: 'cmd', file: r.status === 'failed' ? `failed: ${r.error}` : `registry AutoRun (${r.status})` });
   }
   return report;
 }
@@ -87,8 +89,8 @@ export function uninstallShells() {
   const removed = [];
   for (const { shell, rc } of shellTargets()) if (removeBlock(rc)) removed.push({ shell, file: rc });
   if (process.platform === 'win32') {
-    const r = spawnSync('reg', ['delete', 'HKCU\\Software\\Microsoft\\Command Processor', '/v', 'AutoRun', '/f'], { encoding: 'utf8' });
-    if (r.status === 0) removed.push({ shell: 'cmd', file: 'registry AutoRun' });
+    const r = removeAutoRun(file('autorun.cmd'));
+    if (r.status.startsWith('removed')) removed.push({ shell: 'cmd', file: `registry AutoRun (${r.status})` });
   }
   return removed;
 }

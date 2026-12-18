@@ -39,7 +39,7 @@ export default function Environments() {
                 <h3>{e}</h3>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                   {active && <Tag kind="ok">active for agent</Tag>}
-                  <Tag>{data.vars.length} variables</Tag>
+                  <Tag>{data.vars.filter((v) => v.has[e]).length} variables</Tag>
                 </div>
               </div>
 

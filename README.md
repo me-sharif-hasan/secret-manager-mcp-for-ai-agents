@@ -47,6 +47,20 @@ With **Enforce** on, the Bash hook also blocks commands that reference that envi
 mutating (read-only) or destructive (write): SQL, redis-cli, kubectl, terraform, helm, docker, git push, aws,
 curl with a write method, migration tools. Full only advises.
 
+### Output redaction switch
+
+Redaction is on by default. If the `[REDACTED:NAME]` replacements get in your way, turn it off under **Security >
+Output redaction** in the dashboard (stored as `"redactOutput": false` in `config.json`). While it is off every agent
+command prints a notice in its banner (`[secretmgr env=dev:FULL; output redaction OFF]`), and anything a command prints
+reaches the agent and the conversation. Only the signed-in dashboard changes it: there is no MCP tool for it, and the
+agent is blocked from the data directory. A missing or unreadable `config.json` keeps redaction on.
+
+### Variables are listed per environment
+
+An environment's list (dashboard Variables, `secretmgr list --env dev`, the count on the Environments card) shows only
+the variables that hold a value in that environment. Keys that exist only in other environments stay out of the way;
+the Variables screen has a switch to show them too, for when you want to add a value there.
+
 ## Commands
 
 ```
@@ -128,6 +142,12 @@ It prevents **accidental** exposure and prompt-injection-driven exfiltration thr
 Tested on Linux (bash, zsh) with automated tests (`npm test`): vault, redaction, policy, Bash wrapper, hook,
 shell hooks, installer, API, MCP over stdio, guidance rules.
 The master-password path is tested on Linux (wrap/unwrap, key removal, lock/unlock, idle lock, API throttle, MCP, wrapper).
+**Windows cmd (`sm`) and the AutoRun registry value:** cmd's AutoRun value is shared with other tools (Clink, for
+instance, lives there). The installer adds its script to the value (`<existing> & "<our script>"`) and keeps the registry
+type, and the uninstaller removes only its own script and deletes the value only if nothing else is left. Older versions
+overwrote the value, so if Clink stopped working after an install, run `clink autorun install` once and install again.
+The chaining logic is unit-tested against a fake registry; it has not run on a real Windows machine.
+
 **Written but not tested on real systems:** macOS Keychain, Windows DPAPI, the Windows named pipe for the key helper, PowerShell, fish, cmd (`sm`), the
 macOS and Windows terminal launchers for "Open shell".
 

@@ -2,18 +2,22 @@ import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../ctx.jsx';
 import { api, ago } from '../api.js';
 import { Icon } from '../icons.jsx';
-import { AccSelect, Confirm, Dialog, Field, OutSelect, Seg, Tag, LEVELS, levelKind } from '../ui.jsx';
+import { AccSelect, Confirm, Dialog, Field, OutSelect, Seg, Switch, Tag, LEVELS, levelKind } from '../ui.jsx';
 
 export default function Variables() {
   const { data, group, env, setEnv, refresh, notify, setScreen, state, guard } = useApp();
   const [q, setQ] = useState('');
+  const [showUnset, setShowUnset] = useState(false);
   const [sel, setSel] = useState(null);
   const [revealed, setRevealed] = useState({});
   const [edit, setEdit] = useState(null);
   const [del, setDel] = useState(null);
   const timers = useRef({});
   const envs = Object.keys(data.envs);
-  const rows = data.vars.filter((v) => !q || v.key.includes(q.toUpperCase()));
+  // Only variables that hold a value in this environment: keys that exist elsewhere do not belong in its list.
+  const inEnv = data.vars.filter((v) => v.has[env]);
+  const hiddenCount = data.vars.length - inEnv.length;
+  const rows = (showUnset ? data.vars : inEnv).filter((v) => !q || v.key.includes(q.toUpperCase()));
   const selected = data.vars.find((v) => v.key === sel);
 
   useEffect(() => () => Object.values(timers.current).forEach(clearTimeout), []);
@@ -43,6 +47,12 @@ export default function Variables() {
             <Icon name="search" />
             <input type="search" placeholder="Search variables" aria-label="Search variables" value={q} onChange={(e) => setQ(e.target.value)} />
           </label>
+          {hiddenCount > 0 && (
+            <label className="kv" style={{ gap: 8, cursor: 'pointer' }}>
+              <span className="muted">Also show {hiddenCount} not set in {env}</span>
+              <Switch checked={showUnset} label={`Also show variables not set in ${env}`} onChange={setShowUnset} />
+            </label>
+          )}
           <button className="btn outlined icon" onClick={() => setScreen('import')}>
             <Icon name="upload_file" />
             Import .env
@@ -90,7 +100,7 @@ export default function Variables() {
               {!rows.length && (
                 <tr>
                   <td colSpan={4} className="empty">
-                    {data.vars.length ? 'No variable matches your search.' : 'No variables yet. Add one, or import a .env file.'}
+                    {q ? 'No variable matches your search.' : data.vars.length ? `Nothing is set in ${env} yet. Add a variable, or import a .env file.` : 'No variables yet. Add one, or import a .env file.'}
                   </td>
                 </tr>
               )}

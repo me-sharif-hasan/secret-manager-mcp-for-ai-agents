@@ -9,6 +9,7 @@ import * as vault from '../core/vault.js';
 import * as st from '../core/state.js';
 import { audit } from '../core/audit.js';
 import { createRedactor } from '../core/redact.js';
+import { isRedactionOn } from '../core/config.js';
 import { resolveGroup } from '../core/policy.js';
 import { keyBackendName, getMasterKey, preloadKey } from '../core/keystore.js';
 import * as security from '../core/security.js';
@@ -214,6 +215,11 @@ async function main() {
         process.stdin.pipe(process.stdout);
         return;
       }
+      if (!isRedactionOn()) {
+        // The owner switched output redaction off in the dashboard (Security). The banner says so on every command.
+        process.stdin.pipe(process.stdout);
+        return;
+      }
       let redactor;
       try {
         redactor = createRedactor(vault.allSecrets());
@@ -307,7 +313,8 @@ async function main() {
       const g = resolveGroup(values.group);
       const view = vault.viewGroup(g);
       const env = values.env;
-      for (const v of view.vars) process.stdout.write(`${v.key}\t${env ? `${v.access[env]}\t${v.masked[env] ?? '(not set)'}` : JSON.stringify(v.access)}\n`);
+      // With --env, list only what that environment actually holds, not every key of the group.
+      for (const v of view.vars.filter((x) => !env || x.has[env])) process.stdout.write(`${v.key}\t${env ? `${v.access[env]}\t${v.masked[env] ?? '(not set)'}` : JSON.stringify(v.access)}\n`);
       return;
     }
 

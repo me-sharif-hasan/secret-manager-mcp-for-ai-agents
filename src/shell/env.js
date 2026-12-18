@@ -1,6 +1,7 @@
 import { KEY_RE } from '../core/vault.js';
 import * as vault from '../core/vault.js';
 import { getState } from '../core/state.js';
+import { isRedactionOn } from '../core/config.js';
 import { resolveGroup, agentEnvironment, managedNames } from '../core/policy.js';
 import { LEVEL_LABEL } from '../core/guidance.js';
 
@@ -85,7 +86,7 @@ export function agentScript({ locked = false } = {}) {
   if (env.killed) lines.push(`printf '%s\\n' '[secretmgr kill switch is on: no secrets loaded]'`);
   else if (env.envs.length) {
     const label = env.envs.map((e) => `${e.env}:${LEVEL_LABEL[e.guidance] || '?'}` + (e.primary && env.envs.length > 1 ? '*' : '')).join(',');
-    lines.push(`printf '%s\\n' '[secretmgr env=${label}]'`);
+    lines.push(`printf '%s\\n' '[secretmgr env=${label}${isRedactionOn() ? '' : '; output redaction OFF'}]'`);
   }
   return lines.join('\n') + '\n';
 }

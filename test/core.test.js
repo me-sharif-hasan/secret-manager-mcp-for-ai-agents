@@ -218,3 +218,15 @@ test('deleteEnv removes values, access rules and agent references; keeps at leas
   vault.deleteEnv('tmp-group', 'prod');
   assert.throws(() => vault.deleteEnv('tmp-group', 'dev'), /at least one environment/);
 });
+
+test('viewGroup says which environments actually hold a value (an empty value counts, a missing one does not)', () => {
+  vault.createGroup('scope');
+  vault.setVar('scope', 'ONLY_DEV', { values: { dev: 'dev-value-123456' } });
+  vault.setVar('scope', 'EMPTY_UAT', { values: { uat: '' } });
+  const rows = Object.fromEntries(vault.viewGroup('scope').vars.map((v) => [v.key, v.has]));
+  assert.equal(rows.ONLY_DEV.dev, true);
+  assert.equal(rows.ONLY_DEV.uat, false);
+  assert.equal(rows.ONLY_DEV.prod, false);
+  assert.equal(rows.EMPTY_UAT.uat, true);
+  assert.equal(rows.EMPTY_UAT.dev, false);
+});

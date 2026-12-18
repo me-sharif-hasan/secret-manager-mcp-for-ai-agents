@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useApp } from '../ctx.jsx';
 import { api, setSession } from '../api.js';
 import { Icon } from '../icons.jsx';
-import { Field, OutSelect, Row, Tag } from '../ui.jsx';
+import { Field, OutSelect, Row, Switch, Tag } from '../ui.jsx';
 import { checkStrength } from '../../../src/core/strength.js';
 
 const IDLE = [
@@ -144,7 +144,11 @@ export default function Security() {
   const [busy, setBusy] = useState(false);
   const [resetKey, setResetKey] = useState(0);
 
-  const reload = () => api('/security').then(setSec).catch(guard);
+  const [redact, setRedact] = useState(null);
+  const reload = () => {
+    api('/settings').then((s) => setRedact(s.redactOutput)).catch(() => {});
+    return api('/security').then(setSec).catch(guard);
+  };
   useEffect(() => {
     reload();
     const t = setInterval(reload, 5000); // the idle countdown and agent-side locks change without any click
@@ -200,6 +204,26 @@ export default function Security() {
               Lock now
             </button>
           </div>
+        </div>
+
+        <div className="card">
+          <div className="kv">
+            <h3>Output redaction</h3>
+            <Tag kind={redact === false ? 'bad' : 'ok'} icon={redact === false ? 'visibility' : 'shield'}>
+              {redact === false ? 'Off' : 'On'}
+            </Tag>
+          </div>
+          <p className="muted">
+            On: secret values are replaced with [REDACTED:NAME] in what the agent's commands print, so they never reach the chat. Turn it off if the replacements get in your way. Anything a command prints is then readable by the agent and kept in the conversation.
+          </p>
+          <Row label="Redact command output" sub={redact === false ? 'Off. Every agent command shows a notice' : 'Recommended'}>
+            <Switch
+              checked={redact !== false}
+              disabled={redact === null}
+              label="Redact command output"
+              onChange={(v) => api('/settings', { method: 'PUT', body: { redactOutput: v } }).then((s) => { setRedact(s.redactOutput); notify(s.redactOutput ? 'Output redaction is on' : 'Output redaction is OFF'); }).catch((e) => notify(e.message))}
+            />
+          </Row>
         </div>
 
         <div className="card">
