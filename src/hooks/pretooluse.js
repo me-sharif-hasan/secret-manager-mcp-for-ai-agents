@@ -1,25 +1,16 @@
-import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { analyzeCommand, wrapCommand } from './guard.js';
 import { managedNames, agentEnvironment, checkGuidance } from '../core/policy.js';
 import { getState } from '../core/state.js';
 import { audit } from '../core/audit.js';
-import { file } from '../core/paths.js';
+import { readConfig } from '../core/config.js';
 import { LockedError, requiresSetup } from '../core/lockbox.js';
 
 const CLI = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../cli/index.js');
 
 function reply(obj) {
   process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', ...obj } }));
-}
-
-function config() {
-  try {
-    return JSON.parse(fs.readFileSync(file('config.json'), 'utf8'));
-  } catch {
-    return {};
-  }
 }
 
 /**
@@ -68,7 +59,7 @@ export async function runPreToolUseHook() {
       permissionDecisionReason: 'secretmgr: scoped secret load and output redaction',
     };
     // Default: leave the user's normal permission flow in charge. Opt in to auto-approve via config.json.
-    if (config().hookAutoApprove === true) out.permissionDecision = 'allow';
+    if (readConfig().hookAutoApprove === true) out.permissionDecision = 'allow';
     reply(out);
   } catch (e) {
     reply({ permissionDecision: 'deny', permissionDecisionReason: `secretmgr hook error (failing closed): ${e.message}` });

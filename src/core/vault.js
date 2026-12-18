@@ -112,6 +112,8 @@ export function viewGroup(name) {
       key,
       access: v.access,
       masked: Object.fromEntries(Object.keys(g.envs).map((e) => [e, mask(v.values[e])])),
+      // masked is null for an empty value too, so "has a value in this environment" needs its own flag
+      has: Object.fromEntries(Object.keys(g.envs).map((e) => [e, v.values[e] !== undefined])),
       updated: v.updated,
     })),
   };

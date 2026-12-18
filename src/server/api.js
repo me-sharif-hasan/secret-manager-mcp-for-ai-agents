@@ -5,6 +5,7 @@ import fastifyStatic from '@fastify/static';
 import * as vault from '../core/vault.js';
 import * as st from '../core/state.js';
 import { audit, readAudit } from '../core/audit.js';
+import { isRedactionOn, writeConfig } from '../core/config.js';
 import { safeEqual, randomToken } from '../core/crypto.js';
 import { keyBackendName, getMasterKey, acquireKey } from '../core/keystore.js';
 import * as security from '../core/security.js';
@@ -180,6 +181,16 @@ export async function buildApp({ token, port, staticDir, onActivity } = {}) {
   app.put('/api/security/idle', async (req) => {
     await security.setIdleMin(req.body?.minutes);
     return security.securityStatus();
+  });
+
+  // ---------------------------------------------------------- settings
+  // Output redaction. Only the signed-in dashboard can change it: there is no MCP tool or agent command for it.
+  app.get('/api/settings', async () => ({ redactOutput: isRedactionOn() }));
+  app.put('/api/settings', async (req) => {
+    if (typeof req.body?.redactOutput !== 'boolean') throw Object.assign(new Error('redactOutput must be true or false'), { status: 400 });
+    writeConfig({ redactOutput: req.body.redactOutput }); // every wrapped command reads it fresh, nothing to refresh
+    audit({ actor: 'you', action: 'set_output_redaction', result: req.body.redactOutput ? 'on' : 'OFF' });
+    return { redactOutput: isRedactionOn() };
   });
 
   // ------------------------------------------------------------ groups
